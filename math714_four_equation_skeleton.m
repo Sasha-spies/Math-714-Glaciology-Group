@@ -21,23 +21,42 @@ t      = t_i + (0:N_t-1)*dt;
 
 %% Physical Paramters
 p.g       = 9.81;     % Gravitational acceleration [m/s^2]
-p.rho_i   = ???;      % Ice density [kg/m^3]
-p.rho_w   = ???;      % Water density [kg/m^3]
+p.rho_i   = 917;      % Ice density [kg/m^3]
+p.rho_w   = 1000;      % Water density [kg/m^3]
 p.A       = ???;      % Glen flow-rate factor [units depend on n]
 p.n       = ???;      % Glen exponeN_t [-]
+p.Tmelt   = 273;      % Melting Temperature
+p.Tsurf   = 253;
 %  basal water/till parameters
-p.s0      = ???;      % CoefficieN_t s0 from H*s0*(de/dt); verify units
-p.e_ref   = ???;      % Reference till void ratio [-]
-p.C       = ???;      % Void-ratio/log-pressure coefficieN_t [-]
-p.N_ref   = ???;      % Reference effective pressure [Pa]
-p.Lh      = ???;      % LateN_t heat [J/kg]
-p.q_geo   = ???;      % Geothermal heat flux [W/m^2]
-p.k       = ???;      % Thermal conductivity [W/(m K)]
-p.deltaT  = ???;      % Temperature difference [K]
+%p.s0      = ???;      % CoefficieN_t s0 from H*s0*(de/dt); verify units
+p.u0      = 1;        % For calculating taub [m/yr]
+p.h0      = 1;        % m, drained hydraulically active sediment thickness
+p.e_ref   = 0.78;      % Reference till void ratio [-]
+p.Ce      = 0.0345;      % Void-ratio/log-pressure coefficient [-]
+p.N_ref   = 1000;      % Reference effective pressure [Pa]
+p.Lh      = 330000;      % LateN_t heat [J/kg]
+p.qgeo    = 0.065;      % Geothermal heat flux [W/m^2]
+p.k       = 2;      % Thermal conductivity [W/(m K)]
+p.deltaT  = -20;      % Temperature difference [K]
 %GIA carson stuff 
 p.eta     = ???;      % Viscosity parameter [Pa s] (verify model definition)
+p.mu      = 0.5;      % Sliding parameter
 p.rho_r   = ???;      % Rock/maN_tle density [kg/m^3]
 p.D       = ???;      % Flexural rigidity [N m] (verify dimensions/model)
+
+%% Define initial conditions for Kit's equations
+
+Hi = max(2000 - 0.006*x, 100);   % m, from Haseloff 2025
+ui = 1*x;
+Ni = 20.85 - 1e-6*x;             % MPa
+
+p.hsi = p.h0;
+%taub = @(Ni,ui) mu*Ni.*ui ./ sqrt(ui.^2 + p.u0^2);   % basal shear resistance
+Nfrome = @(ei) Nr .* exp((er - ei) ./ Ce);
+efromN = @(Ni) er - Ce .* log(Ni ./ Nr);
+dedt = @(H, u, e) (1 ./ (p.hsi*p.rho_w*p.Lh)) .* ...
+    ( (Nfrome(e) .* p.mu .* ui ./ sqrt(u.^2 + p.u0^2)) .* u ...
+    + p.qgeo - p.k*p.deltaT ./ H );
 
 % FORCING / CONSTITUTIVE RELATIONS -- Need to decided these tg 
 
@@ -116,8 +135,11 @@ function H_new = mass_bal(H_old,u_new,x,time,dt,dx,p,bc_H)
 %   dH/dt + d(u*H)/dx = a_dot(x,t)
 end
 
-function [e_new,N_new,q_new] = water_bal(e_old,N_old,H,u,x,time,dt,dx,p,bc_water)
+function [e_new,N_new] = water_bal(N_old,H,u,x,time,dt,dx,p,bc_water)
 %Kit's Eq: Watwer Balance and Eff Press
+    e_old = efromN(N_old)
+    e_new = e_old + dt*dedt(H,u,e_old);
+    N_new = Nfrome(e_new)
 %   H*s0*de/dt + d(q)/dx = m_dot
 %   m_dot = [tau_b(N,u)*u + q_geo - k*DeltaT/H]/(rho_w*Lh)
 %   e = e_ref - C*log(N/N_ref)
