@@ -45,7 +45,7 @@ H_thermal_floor = 1;                % m
 
 % Eq 4 --- GIA 
 % Carson can add these ihdk 
-tau = 100000
+tau = 3000
 rho_a = 3300                    % kg/m^3, asthenosphere density
 T_e = ;                         % m
 D = E_lith*T_e^3/(12*(1-nu_lith^2)); % N m
