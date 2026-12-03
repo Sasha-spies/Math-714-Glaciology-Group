@@ -35,6 +35,7 @@ Nfrome = @(ei) Nr .* exp((er - ei) ./ Ce);
 
 efromN = @(Ni) er - Ce .* log(Ni ./ Nr);
 
+% Kit's function to solve
 dedt = @(Hi, ui, ei) (1 ./ (hsi*denw*Lh)) .* ...
     ( (Nfrome(ei) .* mu .* ui ./ sqrt(ui.^2 + u0^2)) .* ui ...
     + qgeo - k*delT ./ Hi );
