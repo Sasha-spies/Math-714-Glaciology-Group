@@ -5,7 +5,6 @@
 %% shared const
 seconds_per_year = 365.25*24*60*60;  % s
 rho_i = 917;                         % kg/m^3, ice density
-rho_a = 3300                         % kg/m^3, asthenosphere density
 rho_w = 1000;                        % kg/m^3
 g = 9.81;                            % m/s^2
 mu = 0.5;                            % dimensionless
@@ -46,10 +45,8 @@ H_thermal_floor = 1;                % m
 
 % Eq 4 --- GIA 
 % Carson can add these ihdk 
-eta = ;                         % Pa s
-rho_r = ;                       % kg/m^3
-E_lith = ;                      % Pa
-nu_lith = ;                     % dimensionless
+tau = 100000
+rho_a = 3300                    % kg/m^3, asthenosphere density
 T_e = ;                         % m
 D = E_lith*T_e^3/(12*(1-nu_lith^2)); % N m
 delta_b_initial = 0;            % m 
