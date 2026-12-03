@@ -15,6 +15,9 @@ delT  = -20;       % K, difference between surface and melt
 mu    = 0.5;       % sliding param
 k     = 2;         % W/mK, thermal conductivity
 Ce    = 0.0345;    % coeff of compressibility
+rho_i = 910;       % kg/m^3, density of ice
+rho_a = 3300;      % kg/m^3, density of asthenosphere
+tau   = 3000;      % time constant
 
 er = 0.78;         % void reference parameter
 Nr = 1000;         % Pa, reference value for effective pressure
