@@ -4,7 +4,8 @@
 % ========================================================
 %% shared const
 seconds_per_year = 365.25*24*60*60;  % s
-rho_i = 917;                         % kg/m^3
+rho_i = 917;                         % kg/m^3, ice density
+rho_a = 3300                         % kg/m^3, asthenosphere density
 rho_w = 1000;                        % kg/m^3
 g = 9.81;                            % m/s^2
 mu = 0.5;                            % dimensionless
