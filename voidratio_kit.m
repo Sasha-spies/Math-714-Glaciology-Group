@@ -45,6 +45,45 @@ dedt = @(Hi, ui, ei) (1 ./ (hsi*denw*Lh)) .* ...
     ( (Nfrome(ei) .* mu .* ui ./ sqrt(ui.^2 + u0^2)) .* ui ...
     + qgeo - k*delT ./ Hi );
 
+%% Forward Euler
+dt      = 0.01;
+tottime = 100;
+time    = 0:(tottime/dt - 1);  
+
+ei   = efromN(Ni);                 
+x    = 0:numel(ei)-1;              
+eold = ei;
+
+earr_rk4        = zeros(numel(time), numel(ei));
+earr_rk4(1,:)   = ei;
+
+figure; hold on;
+colors = jet(numel(time));
+
+for i = 1:numel(time)-1
+    t  = time(i);
+    enew = eold + dt*dedt(Hi,ui,eold);
+
+    eold = enew;
+    earr_rk4(i+1,:) = eold;
+
+    cidx = int32(t) + 1;            
+
+    if i == 1
+        plot(x, eold, 'Color', colors(cidx,:), 'DisplayName', 'initial');
+    elseif i == numel(time)-1
+        plot(x, eold, 'Color', colors(cidx,:), 'DisplayName', 'final');
+    elseif mod(i-1, 1000) == 0
+        plot(x, eold, 'Color', colors(cidx,:), 'HandleVisibility', 'off');
+        disp(i-1)
+    end
+end
+
+legend show;
+xlabel('Distance (x)');
+ylabel('Till Void Ratio (e)');
+title("Till Void Ratio Using Forward Euler")
+
 %% RK4
 
 dt      = 0.01;
