@@ -2,6 +2,47 @@
 %elliptic mass balance equation, dH/dt + d(uH)/dx = adot 
 % step 1: get solved u from Alex 
 % step 2: solve for H (foward Euler)
+
+%% Define variables
+
+denw  = 1000;      % kg/m3, density of water
+Lh    = 330000;    % J/kg, latent heat
+h0    = 1;         % m, drained hydraulically active sediment thickness
+qgeo  = 0.065;     % W/m2, geothermal heat flux
+Tmelt = 273;       % K
+Tsurf = -20 + Tmelt;
+delT  = -20;       % K, difference between surface and melt
+mu    = 0.5;       % sliding param
+k     = 2;         % W/mK, thermal conductivity
+Ce    = 0.0345;    % coeff of compressibility
+
+er = 0.78;         % void reference parameter
+Nr = 1000;         % Pa, reference value for effective pressure
+
+dx = 1;
+x  = 0:dx:1000;    % inclusive of 1000, like np.arange(0, 1000+dx, dx)
+disp(numel(x))
+
+Hi = max(2000 - 0.006*x, 100);   % m, from Haseloff 2025
+ui = 1*x;
+Ni = 20.85 - 1e-6*x;             % MPa
+
+hsi = h0;
+u0  = 1;                         % m/yr, for calculating taub
+taub = mu*Ni.*ui ./ sqrt(ui.^2 + u0^2);   % basal shear resistance
+
+Nfrome = @(ei) Nr .* exp((er - ei) ./ Ce);
+
+efromN = @(Ni) er - Ce .* log(Ni ./ Nr);
+
+dedt = @(Hi, ui, ei) (1 ./ (hsi*denw*Lh)) .* ...
+    ( (Nfrome(ei) .* mu .* ui ./ sqrt(ui.^2 + u0^2)) .* ui ...
+    + qgeo - k*delT ./ Hi );
+
+dt      = 0.01;
+tottime = 100;
+time    = 0:(tottime/dt - 1);  
+
  
 %Parameters
 sec_per_year = 24*3600*365; 
