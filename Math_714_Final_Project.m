@@ -1,68 +1,119 @@
 %% Mass Balance Equation, Final Math 714 Project
-
-%elliptic equation, dH/dt + d(uH)/dx = mass balance (adot)
-
-% k = 0.5; %so half a year
-% t = 200; %in years
-% nsteps = t/k;
-
-
-%% Parameters (constants)
-rho_i = 917;                % density of ice (kg/m^3)
-n = 3;                      % Glen's law stress exponent
-g = 9.81;                   % gravitational acceleration (m/s^2)
-A = 3e-24;                  % flow rate parameter Pa^-3 s^-1
-beta = 0.007;               % mass balance gradient yr^-1
-ELA  = 1300;                % ELA in meters
-beta_s = beta / 3.1536e7;   % beta in seconds
-adot = beta_s * (s - ELA);
-
-%% Set up for grid and computation 
-% x-vector
-dx = 100;              % grid spacing in meters 
-x = 0:dx:20000;        % grid points from 0 - 20 km 
-nx = length(x);        % number of grid points 
-
-% Bed elevation computation
-z_0  = 1600;           % assumed in meters asl 
-alpha = 0.05;          % slope angle 
-z_b = z_0 - alpha*x;   % given equation
-
-% Initialiation of surface and thickness
-H = zeros(1,nx);      %no ice initially 
-s = z_b + H;          %surface here is equal to bed 
-
-u =                 ; %placeholder for Alex's function, need an actual function 
-
-%In time
-% dsdt = zeros(1,nx);
-% dsdt(2:end-1) = bdot + (q(2:end-1) - q(1:end-1) /dx);
-
-dHdt = dHdt_spatial(H,u,adot,dx);
-
-%% ODE Function
-function dHdt = dHdt_spatial(H,u,adot,dx)
-    F = u .* H; 
-
-    % Initialize derivative vector for below 
-    dFdx = zeros(size(H));
-    %centered difference scheme
-    dFdx(2:end-1) = (F(3:end) - F(1:end-2)) / (2*dx); 
-    dFdx_stag=  0.5* dFdx(2:end-1); 
-    %boundary conditions (dirichlet)
-    dFdx_stag(1) = 0;
-    dFdx_stag(end) = 0;
-
-    dHdt = adot - dFdx_stag; 
-
-end 
+%elliptic mass balance equation, dH/dt + d(uH)/dx = adot 
+% step 1: get solved u from Alex 
+% step 2: solve for H (foward Euler)
+ 
+%Parameters
+sec_per_year = 24*3600*365; 
+adot = 0.1/sec_per_year; % accumulation in %meters per second 
+A = 3e-24;  % Pa^-3 s^-1
+mu = 0.5;   % dimensionless
 
 
+% Set up for grid and computation    
 
-%plotting?
+% x
+L = 10000;                          % m
+dx = 100;                           % m
+m = L/dx;
+x_center = (dx/2:dx:L-dx/2)';       % m
+x_face = (0:dx:L)';                 % m
+% x_l  = 0;           % this is the left end of domain [m]
+% x_r = 10000;        % same  but right end [m]
+N = 2e6*ones(m,1); 
+% num_space_grid = 101;         % number of spatial grid poiN_ts
+% x  = linspace(x_l, x_r, num_space_grid)';   % Column vector, size num_space_grid x 1
+b = -0.02*x_center;   
 
-% separate questions
-% ask marianne about the definition of flux (why not density x u -- would this be for 2/3 dimensions?) 
-% ask marianne about the staggered grid and what scheme I need to receive
-% why are we incorporating longitudinal stress -- it's generally negligible
-% for steady-state and thus can be omitted 
+%t 
+t_i = 0;  % Initial time [s]
+t_f = 24 * 3600; % end time [s]
+dt  = 3600;   % time step [s]
+N_t = round((t_f-t_i)/dt) + 1;
+t = t_i + (0:N_t-1)*dt;
+
+
+% Initial thickness
+H = zeros(m,N_t); 
+H(:,1) = 100; %initialize with some constant 
+
+% Forward euler (time looP) 
+for n  = 1:N_t-1
+    [u_face,~] = alex_staggered_u(x_face,H(:,n),N,b,A,mu);
+    f = F_solver(H(:,n), u_face, adot, dx);
+    H(:,n+1) = max(H(:,n) + dt*f, 0); %makes sure that these are non-negative
+end
+
+
+%% Plotting 
+figure(1);
+plot(x_face,u_face*sec_per_year, 'LineWidth',2)
+
+%% Local Functions 
+
+% f function 
+function dFdt = F_solver(H, u_face, adot, dx)
+%centered finite difference 
+H_face = [H(1); (H(1:end-1) + H(2:end))/2; 0]; %add the different H's elementwise and then divide by two to interpolate between the different H's to match with u grid (add each neighboring pair) 
+F = u_face .* H_face; %flux product
+dFdt = adot - diff(F)/dx; %use diff to take the derivative of the product F 
+end
+
+
+%--------------------------------------------------------------------------%
+
+
+% u function 
+function [u_face,H_face] = alex_staggered_u(x_face,H,N,b,A,mu)
+% Constants
+n = 3;
+rho = 910;
+g = 9.81;
+u_0 = 1/(365.25*24*3600);  
+eps_0 = 1e-12;% Strain-rate regularization [1/s]
+%staggered grid!!!!!!!!!!!!!!!!!!!!
+x_face = x_face(:);
+H = H(:); N = N(:); b = b(:);
+m = length(H);
+dx = x_face(2)-x_face(1);
+% Ice thickness @ velocity faces 
+H_face = [H(1); (H(1:end-1)+H(2:end))/2; 0];
+% Surface elevation @ cell centers
+s = H+b;
+% Initial face velocities
+u_face = zeros(m+1,1);
+for k = 1:400
+    % longitudinal coefficient at cell centers; remark -- this uses old u
+    u_x_center = diff(u_face)/dx;
+    K = 2*A^(-1/n).*H.*(u_x_center.^2+eps_0^2).^((1/n-1)/2);
+    % basal drag coefficient at ~~interior~~ velocity faces
+    N_face = (N(1:end-1)+N(2:end))/2;
+    C = mu.*N_face./sqrt(u_face(2:end-1).^2+u_0^2);
+    % new face velocity linear system
+    M = sparse(m+1,m+1);
+    rhs = zeros(m+1,1);
+    M(1,1) = 1;           % u(0)=0
+    M(end,end) = 1;       % u(xL)=0
+    % Face j is between centers j-1 and j     also j=2,...,m
+    for j=2:m
+        left=K(j-1)/dx^2;
+        right=K(j)/dx^2;
+        M(j,j-1) = -left;
+        M(j,j)=left+right+C(j-1);
+        M(j,j+1) = -right;
+        rhs(j)=-rho*g*H_face(j)*(s(j)-s(j-1))/dx;
+    end
+    u_trial = M\rhs;
+    u_new = 0.5*u_face + 0.5*u_trial; %relaxation
+    if norm(u_new-u_face,inf) < 1e-6*max(norm(u_new,inf),u_0)
+        u_face = u_new;
+        return
+    end
+    u_face = u_new;
+end
+warning('picard not converging in these number of iterations.');
+end
+
+
+
+
