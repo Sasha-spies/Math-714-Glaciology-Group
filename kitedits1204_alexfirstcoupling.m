@@ -36,13 +36,14 @@ N_ref = 1000;                 % reference effective pressure [Pa]
 tau_seconds = 3000*sec_per_year; 
 
 %% shared time grid
-end_time = 10*sec_per_year;  % [s]
-req_dt = 7*24*3600;  % [s]
+end_time = 3*sec_per_year;  % [s]
+req_dt = 1*24*3600;  % [s]
 nt = ceil(end_time/req_dt);
 dt = end_time/nt;
 time_years = (0:nt)*dt/sec_per_year;
 %% IC 
-H = 100*ones(m,1);       % initial ice thickness [m]
+%H = 100*ones(m,1);       % initial ice thickness [m]
+H = max(2000 - 0.006*x_center, 100); % IC from Haseloff et al 2025
 b_reference = -0.02*x_center; % bed with no isostatic deflection [m]
 w = zeros(m,1);   % bed depression,[m] remark ---- positive is down
 N_initial = 2e6*ones(m,1);    % [Pa]
@@ -60,7 +61,8 @@ N_history(:,1) = N_initial;
 w_history(:,1) = w;
 %%+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 %% TIME LOOP!!!!!!!!!!! this is where we couple all four equations 
-u_guess = zeros(m+1,1);
+u_guess = [0; x_center]/sec_per_year; %zeros(m+1,1);
+u_center = u_guess; %0.5*(u_guess(1:end-1)+u_guess(2:end));
 picard_iterations = zeros(nt+1,1);
 picard_residual = zeros(nt+1,1);
 for it = 1:nt
@@ -73,15 +75,18 @@ for it = 1:nt
     u_guess = u_face;
     u_history(:,it) = u_face;
     % coupling c: Convert face velocity to cell-center velocity for till
-    u_center = 0.5*(u_face(1:end-1)+u_face(2:end));
-    % Jaela part: 
-    [dHdt, flux] = mass_balance_rhs(H,u_face,adot,dx);
-    H_new = max(H + dt*dHdt, 0);   
+    u_center = 0.5*(u_face(1:end-1)+u_face(2:end)); 
+    
+    % carson's gia: 
+    w_new = bed_implicit_step(w,H,dt,tau_seconds,rho_i,rho_a);
+    
     % Kit's part:
     dedt = void_ratio_rhs(H,u_center,e,mu,u0, N_ref,e_ref,C_e,h_s,rho_w,latent_heat,q_geo,k_thermal,delta_T);
     e_new = e + dt*dedt;      % Kit's Forward Euler option
-    % carson's gia: 
-    w_new = bed_implicit_step(w,H,dt,tau_seconds,rho_i,rho_a);
+ 
+    % Jaela part: 
+    [dHdt, flux] = mass_balance_rhs(H,u_face,adot,dx);
+    H_new = max(H + dt*dHdt, 0);  
     % look at descrete mass bal before overriding H
     actual_change = dx*sum(H_new-H);
     predicted_change = dt*(dx*sum(adot)-(flux(end)-flux(1)));
@@ -95,7 +100,7 @@ for it = 1:nt
     N_history(:,it+1) = effective_pressure_from_e(e,N_ref,e_ref,C_e);
     w_history(:,it+1) = w;
     
-    if mod(it,floor(nt/100))==0
+    if mod(it,floor(nt/20))==0
         figure(2);
         yyaxis left
         %hold on
@@ -105,7 +110,7 @@ for it = 1:nt
         yyaxis right
         plot(x_center,u_center*sec_per_year); hold off
         %ylabel("Velocity (m/yr)")
-        %plot(x_center,e)
+        %plot(x_center,-w) %w>0 means bed moves down
         %axis([0 10000 0 6e-6])
         title("Time in years:", it*dt/sec_per_year)
         drawnow
