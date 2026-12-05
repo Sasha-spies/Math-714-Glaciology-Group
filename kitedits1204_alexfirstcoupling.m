@@ -77,9 +77,6 @@ for it = 1:nt
     % coupling c: Convert face velocity to cell-center velocity for till
     u_center = 0.5*(u_face(1:end-1)+u_face(2:end)); 
     
-    % carson's gia: 
-    w_new = bed_implicit_step(w,H,dt,tau_seconds,rho_i,rho_a);
-    
     % Kit's part:
     dedt = void_ratio_rhs(H,u_center,e,mu,u0, N_ref,e_ref,C_e,h_s,rho_w,latent_heat,q_geo,k_thermal,delta_T);
     e_new = e + dt*dedt;      % Kit's Forward Euler option
@@ -91,6 +88,10 @@ for it = 1:nt
     actual_change = dx*sum(H_new-H);
     predicted_change = dt*(dx*sum(adot)-(flux(end)-flux(1)));
     mass_error(it) = actual_change-predicted_change;
+
+    % carson's gia: 
+    w_new = bed_implicit_step(w,H_new,dt,tau_seconds,rho_i,rho_a);
+    
     % need all three evolving variables move tg to time t_(n+1)
     H = H_new;
     e = e_new;
