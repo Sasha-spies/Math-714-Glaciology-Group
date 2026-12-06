@@ -33,7 +33,7 @@ C_e = 0.0345;           % compressibility coefficient
 e_ref = 0.78;       % reference void ratio
 N_ref = 1000;                 % reference effective pressure [Pa]
 % Bed parameters (carson Gia)
-tau_seconds = 3000*sec_per_year; 
+tau_seconds = 100000*sec_per_year; 
 
 %% shared time grid
 end_time = 3*sec_per_year;  % [s]
