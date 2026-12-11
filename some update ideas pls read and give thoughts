@@ -1,0 +1,16 @@
+I'm going to try to make the following changes in a copy of the code: 
+
+1. change the domain length from 10 to 100km 
+2. Change intitial thickness from 2km to 800m
+3. add different accumulation term 
+4. change downstream boundary to something more open 
+5. add lateral resistence so hopefully velocity wont get out of control 
+6. adding till drainage to Kits equation 
+7. some sort of till freezing but must investigate the literature further 
+8. Effective Pressure more constrained 
+9. Carsons seems fine not going to change anything 
+
+Numerical stuff 
+1. changing to damped newton for nonlin 
+2. Mass conservation as conservative upwind finite volume flux 
+3. trying an adaptive stiff solver for time intergration that i usually use like ode15
